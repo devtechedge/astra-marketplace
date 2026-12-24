@@ -2,9 +2,14 @@
 import { useState } from 'react';
 
 function safeNextPath(value: string | null): string | null {
-  if (!value) return null;
-  if (!value.startsWith('/') || value.startsWith('//')) return null;
-  return value;
+  if (!value || !value.startsWith('/') || value.startsWith('//') || value.includes('\\')) return null;
+  try {
+    const dest = new URL(value, window.location.origin);
+    if (dest.origin !== window.location.origin) return null;
+    return dest.pathname + dest.search + dest.hash;
+  } catch {
+    return null;
+  }
 }
 
 export function LoginClient() {
