@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { assertSameOrigin, rateLimit } from '@/lib/security/api';
 import { isAllowedOrigin } from '@/lib/security/http';
 import { NextResponse } from 'next/server';
@@ -6,6 +6,10 @@ import { NextResponse } from 'next/server';
 function makeReq(url: string, headers: Record<string, string>) {
   return new Request(url, { method: 'POST', headers });
 }
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('origin checks', () => {
   it('allows a missing Origin header', () => {
@@ -37,8 +41,17 @@ describe('rateLimit', () => {
   });
 
   it('resets after the window', () => {
-    const key = `test-window-${Date.now()}-${Math.random()}`;
-    expect(rateLimit(key, { limit: 1, windowMs: 1 })).toBe(true);
-    expect(rateLimit(key, { limit: 1, windowMs: 1 })).toBe(false);
+    // 1 ms wall-clock windows flake on fast runners; advance time explicitly.
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
+      const key = `test-window-${Date.now()}`;
+      expect(rateLimit(key, { limit: 1, windowMs: 1000 })).toBe(true);
+      expect(rateLimit(key, { limit: 1, windowMs: 1000 })).toBe(false);
+      vi.advanceTimersByTime(1001);
+      expect(rateLimit(key, { limit: 1, windowMs: 1000 })).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

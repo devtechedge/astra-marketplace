@@ -5,7 +5,7 @@ import type { Role } from '../../src/lib/types';
 async function setSession(page: Page, email: string, role: Role) {
   const token = await signSession({ email, role });
   await page.context().addCookies([
-    { name: 'astra-session', value: token, url: 'http://localhost:3000', httpOnly: true, sameSite: 'Lax' },
+    { name: 'astra-session', value: token, domain: 'localhost', path: '/', httpOnly: true, sameSite: 'Lax' },
   ]);
 }
 
