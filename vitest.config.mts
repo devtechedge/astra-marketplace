@@ -1,12 +1,13 @@
 import { defineConfig } from 'vitest/config';
+import { fileURLToPath } from 'node:url';
 
 export default defineConfig({
   test: {
-    environment: 'jsdom',
+    environment: 'node',
     globals: true,
     include: ['tests/unit/**/*.test.ts']
   },
   resolve: {
-    alias: { '@': new URL('./src', import.meta.url).pathname }
+    alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) }
   }
 });
