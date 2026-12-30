@@ -18,7 +18,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       <div className="grid gap-10 lg:grid-cols-[1fr_1fr_280px]">
         <section>
           <div className="relative aspect-square overflow-hidden border border-line bg-surface">
-            <Image src={product.image} alt={product.title} fill className="object-cover" unoptimized />
+            <Image src={product.image} alt={product.title} fill className="object-cover" unoptimized loading="eager" />
           </div>
           <div className="mt-3 grid grid-cols-3 gap-3">
             {product.images.map((img, i) => (
