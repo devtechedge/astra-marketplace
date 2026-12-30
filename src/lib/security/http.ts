@@ -1,10 +1,37 @@
-export const securityHeaders: Record<string, string> = {
-  'x-content-type-options': 'nosniff',
-  'x-frame-options': 'DENY',
-  'referrer-policy': 'strict-origin-when-cross-origin',
-  'permissions-policy': 'camera=(), microphone=(), geolocation=(self)',
-  'content-security-policy': "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self';"
-};
+export function buildContentSecurityPolicy(isDev: boolean): string {
+  const scriptSrc = isDev
+    ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
+    : "script-src 'self' 'unsafe-inline'";
+  return [
+    "default-src 'self'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    "object-src 'none'",
+    "font-src 'self' data:",
+    "img-src 'self' data: blob:",
+    "style-src 'self' 'unsafe-inline'",
+    scriptSrc,
+    "connect-src 'self'"
+  ].join('; ');
+}
+
+export function buildSecurityHeaders(isDev: boolean): Record<string, string> {
+  return {
+    'strict-transport-security': 'max-age=63072000; includeSubDomains; preload',
+    'x-content-type-options': 'nosniff',
+    'x-frame-options': 'DENY',
+    'cross-origin-opener-policy': 'same-origin',
+    'referrer-policy': 'strict-origin-when-cross-origin',
+    'x-dns-prefetch-control': 'off',
+    'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+    'content-security-policy': buildContentSecurityPolicy(isDev)
+  };
+}
+
+export const securityHeaders: Record<string, string> = buildSecurityHeaders(
+  process.env.NODE_ENV !== 'production'
+);
 
 export function apiError(code: string, message: string, status = 400, details?: unknown) {
   return { error: { code, message, status, details, requestId: `req-${Date.now()}` } };

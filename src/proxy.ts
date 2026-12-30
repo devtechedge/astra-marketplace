@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { applySecurityHeaders, isAllowedOrigin, securityHeaders } from './src/lib/security/http';
-import { SESSION_COOKIE, verifySession } from './src/lib/security/session';
+import { applySecurityHeaders, isAllowedOrigin } from './lib/security/http';
+import { SESSION_COOKIE, sessionCookieOptions, verifySession } from './lib/security/session';
 
 const protectedPrefixes = [
   { prefix: '/admin', roles: ['ADMIN', 'MODERATOR', 'MARKETING', 'FINANCE', 'SUPPORT'] },
@@ -10,13 +10,18 @@ const protectedPrefixes = [
   { prefix: '/orders', roles: ['CUSTOMER', 'MEMBER', 'ADMIN'] }
 ];
 
+function clearLegacyRoleCookie(res: NextResponse) {
+  // Legacy role cookie is never trusted; clear it with standard cookie attributes.
+  res.cookies.set('astra-role', '', { ...sessionCookieOptions(), maxAge: 0 });
+}
+
 function withHeaders(res: NextResponse) {
   applySecurityHeaders(res.headers);
-  res.cookies.set('astra-role', '', { path: '/', maxAge: 0 });
+  clearLegacyRoleCookie(res);
   return res;
 }
 
-export async function middleware(req: NextRequest) {
+export async function proxy(req: NextRequest) {
   const pathname = req.nextUrl.pathname;
   const method = req.method.toUpperCase();
 
@@ -26,8 +31,7 @@ export async function middleware(req: NextRequest) {
     !pathname.startsWith('/api/payments/webhook') &&
     !isAllowedOrigin(req)
   ) {
-    const denied = NextResponse.json({ error: 'Origin not allowed' }, { status: 403 });
-    Object.entries(securityHeaders).forEach(([key, value]) => denied.headers.set(key, value));
+    const denied = withHeaders(NextResponse.json({ error: 'Origin not allowed' }, { status: 403 }));
     return denied;
   }
 
@@ -45,4 +49,8 @@ export async function middleware(req: NextRequest) {
   return withHeaders(NextResponse.next());
 }
 
-export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'] };
+// Static assets are served directly (headers come from next.config.ts / vercel.json);
+// running HMAC session verification and cookie writes on every image was wasted work.
+export const config = {
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|favicon.svg|robots.txt|og.png|products/).*)']
+};
