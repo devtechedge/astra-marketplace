@@ -45,15 +45,15 @@ Tokens live in `tailwind.config.ts` and `src/styles/globals.css`:
 
 Fonts: Fraunces (display) and IBM Plex Sans via `next/font` in `src/app/layout.tsx`. Overlay scrollbars are hidden until overflow + hover/focus (`globals.css`). Header category strip lists Gift cards once via `/gift-cards` (not also as a department chip).
 
-## Auth and middleware
+## Auth and proxy (`src/proxy.ts`)
 
 - Session cookie `astra-session` is HMAC-SHA256 over a base64url payload (`email`, `role`, `exp`), 8h TTL, httpOnly, SameSite=lax, Secure on Vercel/production. Signed in `src/lib/security/session.ts` with `APP_SECRET` (demo fallback if unset).
 - `astra-role` is cleared and never used for authorization.
 - Missing or invalid session is **GUEST**, never CUSTOMER.
 - bcrypt hashes for demo users live only in `src/lib/server/demoUsers.ts` (not in `demoData.ts` / client bundle).
-- Middleware (`middleware.ts`) gates `/admin*`, `/seller*`, `/checkout*`, `/account*`, `/orders*` and redirects to `/login`. Origin check on mutating `/api` except `/api/payments/webhook`.
+- Next.js 16 proxy (`src/proxy.ts`, Node runtime) gates `/admin*`, `/seller*`, `/checkout*`, `/account*`, `/orders*` and redirects to `/login`. Origin check on mutating `/api` except `/api/payments/webhook`. Static assets (`/products/*`, `_next/static`, icons, `og.png`) are excluded from the matcher so session verification does not run per image; their security headers come from `next.config.ts` / `vercel.json`.
 - API routes call `requireSession` with role allow-lists. Auth endpoints rate-limit 10/10min/IP in memory.
-- CSP is set without `unsafe-eval`; `unsafe-inline` remains for Next.js.
+- Security headers (`src/lib/security/http.ts`) include CSP without `unsafe-eval` in production (dev-only for React refresh), HSTS, COOP, `X-Frame-Options: DENY`, `nosniff`, Referrer-Policy, Permissions-Policy, and immutable `/_next/static` caching in production.
 
 ## Agentic Loop Engineering
 

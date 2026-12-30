@@ -65,3 +65,12 @@ PR #6: HMAC sessions, bcrypt server-only users, API RBAC, origin checks, auth ra
 - `APP_SECRET` and `PAYMENT_WEBHOOK_SECRET` in `.env.example`; CI has both.
 - Residual: public demo passwords, HMAC/webhook fallbacks if env unset, mock payments, in-memory rate limit, still not a real store.
 - Unit tests: 26 passed (rbac, session, origin, commerce, validation). Playwright e2e uses signed session cookies.
+
+## 1.4.1 Next.js 16 refresh and dependency audit (2026-12-30)
+
+- Migrated `middleware.ts` to Next.js 16 `src/proxy.ts` exporting `proxy()`; static assets excluded from the matcher and covered by `next.config.ts` / `vercel.json` headers.
+- `src/proxy.ts` placement verified over real HTTP (guest `/admin` → 307 `/login?next=%2Fadmin`, cross-origin mutating `/api` → 403 `Origin not allowed`, public `/` sets `astra-role=` cleared with `HttpOnly; SameSite=lax`).
+- Unified security headers in `src/lib/security/http.ts` (`buildSecurityHeaders`/`buildContentSecurityPolicy`): CSP with `'unsafe-eval'` in development only, HSTS, COOP, `X-DNS-Prefetch-Control: off`, `Permissions-Policy` tightened (`geolocation=()`, `payment=()`, `usb=()`), production immutable `/_next/static` caching.
+- Regenerated `package-lock.json`: `vitest` ^5.1.2 + `vite` ^8.4.6, `@playwright/test` ^1.62.1, removed unused `eslint`/`eslint-config-next`/`jsdom`, switched Vitest to `environment: 'node'` and `.mts` config with `fileURLToPath` alias. `npm audit` and `npm audit --omit=dev` report 0 vulnerabilities (cleared all 17 open Dependabot alerts).
+- Playwright `E2E_PORT` + `reuseExistingServer: false`; CI `paths-ignore` for docs; product hero image eager-loaded for LCP.
+- Unit tests: 34 passed (added security-headers and proxy suites; stabilized rate-limit window test with fake timers). Playwright: 7 passed (added CSP/static-header and proxy HTTP tests).

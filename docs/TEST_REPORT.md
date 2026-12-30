@@ -73,7 +73,7 @@ npm run build
 
 ## Even-Closer Production-Parity Manual Coverage Added
 
-- [x] HMAC-signed session and security middleware added
+- [x] HMAC-signed session and security proxy (`src/proxy.ts`) added
 - [x] Seller 10-step listing wizard added
 - [x] Category attribute builder added
 - [x] Search merchandising and advertising workflows added

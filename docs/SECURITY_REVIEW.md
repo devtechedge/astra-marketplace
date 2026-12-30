@@ -1,6 +1,6 @@
 # Security Review (production backlog)
 
-The public-demo threat model lives in **[SECURITY.md](../SECURITY.md)**. This file is the longer production hardening list - not a claim that the Vercel demo is already a payment-grade marketplace. Aligns with SECURITY.md as of 2026-08-28.
+The public-demo threat model lives in **[SECURITY.md](../SECURITY.md)**. This file is the longer production hardening list - not a claim that the Vercel demo is already a payment-grade marketplace. Aligns with SECURITY.md as of 2026-12-30.
 
 ## Threat Model
 
@@ -8,7 +8,7 @@ The public-demo threat model lives in **[SECURITY.md](../SECURITY.md)**. This fi
 |---|---|
 | Credential stuffing | **Demo:** in-memory auth rate limit 10/10min/IP (resets on cold start). **Production:** Redis rate limit, lockout/MFA hooks |
 | Broken access control | Role enum, `requireSession` API guards, **HMAC-signed** `astra-session` (**done for demo**). `astra-role` ignored/cleared. Missing session is GUEST |
-| XSS | React escaping, no unsafe HTML, strict validation, CSP without `unsafe-eval` (**done**; `unsafe-inline` still required for Next) |
+| XSS | React escaping, one constant first-party theme-boot inline script, strict validation, production CSP without `unsafe-eval` (**done**; `unsafe-inline` still required for Next; dev-only `unsafe-eval`) |
 | SQL injection | Prisma parameterized queries in production mode (Vercel path has no SQL) |
 | CSRF | HttpOnly + SameSite=lax HMAC cookie; Origin host must match on mutating `/api` except webhook (**done for demo**) |
 | Payment data leakage | Store only provider token references; never raw card data; webhook requires `x-astra-webhook-secret` |
@@ -34,7 +34,9 @@ The public-demo threat model lives in **[SECURITY.md](../SECURITY.md)**. This fi
 
 ## Production Hardening Tasks
 
-Completed on the demo (PR #6): HMAC session, API RBAC, origin check, webhook secret, bcrypt server-only users, in-memory auth rate limit, CSP without `unsafe-eval`, checkout requires login.
+Completed on the demo (PR #6): HMAC session, API RBAC, origin check, webhook secret, bcrypt server-only users, in-memory auth rate limit, production CSP without `unsafe-eval`, checkout requires login.
+
+2026-12-30 follow-up: migrated to Next.js 16 `src/proxy.ts` (verified over real HTTP: guest `/admin` redirect, cross-origin API 403, `HttpOnly` legacy-cookie clearing), added HSTS/COOP/X-DNS-Prefetch-Control and production immutable `/_next/static` caching, gated `'unsafe-eval'` to development, and refreshed the lockfile so `npm audit` reports 0 vulnerabilities (full and production).
 
 Still remaining before real money/PII:
 
